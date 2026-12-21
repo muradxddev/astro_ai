@@ -28,6 +28,9 @@ jobs:
       - name: Compile Kotlin Debug Sources
         run: gradle :app:compileDebugKotlin --no-daemon
 
+      - name: Generate SHA-256 Signing Report
+        run: gradle :app:signingReport --no-daemon
+
       - name: Run Unit Tests
         run: gradle :app:testDebugUnitTest --no-daemon
 
