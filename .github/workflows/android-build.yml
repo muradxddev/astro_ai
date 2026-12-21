@@ -39,3 +39,6 @@ jobs:
         with:
           name: ASTRO-AI-debug-APK
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Generate SHA-256 Signing Report
+        run: gradle :app:signingReport
