@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "Conversation": {
+      "title": "Conversation",
+      "description": "AI chat conversation thread belonging to a user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Conversation title" },
+        "mode": { "type": "string", "enum": ["NORMAL", "SMART", "DEEP_THINKING", "RESEARCH", "CREATIVE", "AGENT"] },
+        "pinned": { "type": "boolean" },
+        "lastMessage": { "type": "string" },
+        "messageCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "title", "mode", "pinned", "lastMessage", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a conversation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "model"] },
+        "text": { "type": "string" },
+        "mode": { "type": "string" },
+        "modelUsed": { "type": "string" },
+        "hasImage": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "mode", "modelUsed", "hasImage", "createdAt", "updatedAt"]
+    },
+    "MemoryEntry": {
+      "title": "MemoryEntry",
+      "description": "User-authored personal AI memory item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["SHORT_TERM", "LONG_TERM", "PREFERENCE", "FACT", "TASK", "PROJECT", "PERSONALITY"] },
+        "importance": { "type": "integer" },
+        "privateEntry": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "importance", "privateEntry", "createdAt", "updatedAt"]
+    },
+    "AgentTask": {
+      "title": "AgentTask",
+      "description": "Autonomous agent workflow plan and execution state",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "goal": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNING", "AWAITING_APPROVAL", "RUNNING", "PAUSED", "COMPLETED", "FAILED", "STOPPED"] },
+        "summary": { "type": "string" },
+        "steps": { "type": "array" },
+        "logs": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "goal", "status", "summary", "steps", "logs", "createdAt", "updatedAt"]
+    },
+    "VideoProject": {
+      "title": "VideoProject",
+      "description": "AI video creation studio project with script and scenes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "mode": { "type": "string" },
+        "prompt": { "type": "string" },
+        "script": { "type": "string" },
+        "aspectRatio": { "type": "string", "enum": ["9:16", "16:9", "1:1"] },
+        "durationSec": { "type": "integer" },
+        "visualStyle": { "type": "string" },
+        "language": { "type": "string" },
+        "voiceover": { "type": "string" },
+        "subtitlesEnabled": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["DRAFT", "SCRIPT_READY", "QUEUED_FOR_RENDER"] },
+        "scenes": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mode", "prompt", "script", "aspectRatio", "durationSec", "visualStyle", "language", "voiceover", "subtitlesEnabled", "status", "scenes", "createdAt", "updatedAt"]
+    },
+    "LifeItem": {
+      "title": "LifeItem",
+      "description": "Personal life assistant item (task, reminder, note, habit, expense)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["TASK", "REMINDER", "NOTE", "HABIT", "EXPENSE"] },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "amount": { "type": "number" },
+        "dueLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "itemType", "title", "details", "category", "completed", "amount", "dueLabel", "createdAt", "updatedAt"]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Cloudinary cloud media asset metadata (images, videos, avatars, profile photos)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "publicId": { "type": "string" },
+        "secureUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "resourceType": { "type": "string", "enum": ["IMAGE", "VIDEO"] },
+        "purpose": { "type": "string", "enum": ["PROFILE", "AVATAR", "GENERATED_IMAGE", "GENERATED_VIDEO", "GALLERY"] },
+        "format": { "type": "string" },
+        "bytes": { "type": "integer" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "durationSec": { "type": "number" },
+        "uploadMode": { "type": "string", "enum": ["SIGNED", "UNSIGNED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "publicId", "secureUrl", "thumbnailUrl", "resourceType", "purpose", "format", "bytes", "width", "height", "durationSec", "uploadMode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "User's AI conversations"
+    },
+    "/users/{userId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages belonging to a user conversation"
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryEntry" },
+      "description": "User's AI memory bank"
+    },
+    "/users/{userId}/agentTasks/{taskId}": {
+      "schema": { "$ref": "#/entities/AgentTask" },
+      "description": "User's autonomous agent tasks"
+    },
+    "/users/{userId}/videoProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/VideoProject" },
+      "description": "User's video studio projects"
+    },
+    "/users/{userId}/lifeItems/{itemId}": {
+      "schema": { "$ref": "#/entities/LifeItem" },
+      "description": "User's tasks, reminders, notes, habits, and expenses"
+    },
+    "/users/{userId}/mediaAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "User's Cloudinary-hosted images, videos, avatars, and profile photos"
+    }
+  }
+}

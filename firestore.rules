@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidConversation(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.mode is string && data.mode in ['NORMAL', 'SMART', 'DEEP_THINKING', 'RESEARCH', 'CREATIVE', 'AGENT'] &&
+        data.pinned is bool &&
+        data.lastMessage is string && data.lastMessage.size() <= 500 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 100000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.role is string && data.role in ['user', 'model'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 20000 &&
+        data.mode is string && data.mode.size() <= 40 &&
+        data.modelUsed is string && data.modelUsed.size() <= 80 &&
+        data.hasImage is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+        data.category is string && data.category in ['SHORT_TERM', 'LONG_TERM', 'PREFERENCE', 'FACT', 'TASK', 'PROJECT', 'PERSONALITY'] &&
+        data.importance is int && data.importance >= 1 && data.importance <= 5 &&
+        data.privateEntry is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAgentTask(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.goal is string && data.goal.size() >= 1 && data.goal.size() <= 500 &&
+        data.status is string && data.status in ['PLANNING', 'AWAITING_APPROVAL', 'RUNNING', 'PAUSED', 'COMPLETED', 'FAILED', 'STOPPED'] &&
+        data.summary is string && data.summary.size() <= 2000 &&
+        data.steps is list && data.steps.size() <= 15 &&
+        data.logs is list && data.logs.size() <= 40 && (data.logs.size() == 0 || data.logs[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVideoProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 60 &&
+        data.prompt is string && data.prompt.size() <= 2000 &&
+        data.script is string && data.script.size() <= 12000 &&
+        data.aspectRatio is string && data.aspectRatio in ['9:16', '16:9', '1:1'] &&
+        data.durationSec is int && data.durationSec >= 5 && data.durationSec <= 1800 &&
+        data.visualStyle is string && data.visualStyle.size() <= 80 &&
+        data.language is string && data.language.size() <= 40 &&
+        data.voiceover is string && data.voiceover.size() <= 80 &&
+        data.subtitlesEnabled is bool &&
+        data.status is string && data.status in ['DRAFT', 'SCRIPT_READY', 'QUEUED_FOR_RENDER'] &&
+        data.scenes is list && data.scenes.size() <= 20 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLifeItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.itemType is string && data.itemType in ['TASK', 'REMINDER', 'NOTE', 'HABIT', 'EXPENSE'] &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.details is string && data.details.size() <= 2000 &&
+        data.category is string && data.category.size() <= 60 &&
+        data.completed is bool &&
+        data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+        data.dueLabel is string && data.dueLabel.size() <= 80 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMediaAsset(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.publicId is string && data.publicId.size() >= 1 && data.publicId.size() <= 255 &&
+        data.secureUrl is string && data.secureUrl.size() >= 8 && data.secureUrl.size() <= 1000 &&
+        data.secureUrl.matches('^https://.*') &&
+        data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000 &&
+        data.resourceType is string && data.resourceType in ['IMAGE', 'VIDEO'] &&
+        data.purpose is string && data.purpose in ['PROFILE', 'AVATAR', 'GENERATED_IMAGE', 'GENERATED_VIDEO', 'GALLERY'] &&
+        data.format is string && data.format.size() <= 24 &&
+        data.bytes is int && data.bytes >= 0 && data.bytes <= 2000000000 &&
+        data.width is int && data.width >= 0 && data.width <= 16384 &&
+        data.height is int && data.height >= 0 && data.height <= 16384 &&
+        data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 86400 &&
+        data.uploadMode is string && data.uploadMode in ['SIGNED', 'UNSIGNED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/conversations/{conversationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(conversationId);
+      allow create: if isOwner(userId) &&
+        isValidId(conversationId) &&
+        incoming().keys().hasAll(['userId', 'title', 'mode', 'pinned', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'mode', 'pinned', 'lastMessage', 'messageCount', 'createdAt', 'updatedAt']) &&
+        isValidConversation(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(conversationId) &&
+        isValidConversation(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'pinned', 'lastMessage', 'messageCount', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(conversationId);
+
+      match /messages/{messageId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+        allow create: if isOwner(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'text', 'mode', 'modelUsed', 'hasImage', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'role', 'text', 'mode', 'modelUsed', 'hasImage', 'createdAt', 'updatedAt']) &&
+          isValidMessage(incoming(), userId);
+        allow update: if isOwner(userId) &&
+          isValidId(conversationId) &&
+          isValidId(messageId) &&
+          isValidMessage(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().role == existing().role &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(conversationId) && isValidId(messageId);
+      }
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(memoryId);
+      allow create: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'importance', 'privateEntry', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'importance', 'privateEntry', 'createdAt', 'updatedAt']) &&
+        isValidMemory(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(memoryId) &&
+        isValidMemory(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'importance', 'privateEntry', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(memoryId);
+    }
+
+    match /users/{userId}/agentTasks/{taskId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(taskId);
+      allow create: if isOwner(userId) &&
+        isValidId(taskId) &&
+        incoming().keys().hasAll(['userId', 'goal', 'status', 'summary', 'steps', 'logs', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'goal', 'status', 'summary', 'steps', 'logs', 'createdAt', 'updatedAt']) &&
+        isValidAgentTask(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(taskId) &&
+        isValidAgentTask(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'summary', 'steps', 'logs', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(taskId);
+    }
+
+    match /users/{userId}/videoProjects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) &&
+        isValidId(projectId) &&
+        incoming().keys().hasAll(['userId', 'title', 'mode', 'prompt', 'script', 'aspectRatio', 'durationSec', 'visualStyle', 'language', 'voiceover', 'subtitlesEnabled', 'status', 'scenes', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'mode', 'prompt', 'script', 'aspectRatio', 'durationSec', 'visualStyle', 'language', 'voiceover', 'subtitlesEnabled', 'status', 'scenes', 'createdAt', 'updatedAt']) &&
+        isValidVideoProject(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(projectId) &&
+        isValidVideoProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'mode', 'prompt', 'script', 'aspectRatio', 'durationSec', 'visualStyle', 'language', 'voiceover', 'subtitlesEnabled', 'status', 'scenes', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+    }
+
+    match /users/{userId}/lifeItems/{itemId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(itemId);
+      allow create: if isOwner(userId) &&
+        isValidId(itemId) &&
+        incoming().keys().hasAll(['userId', 'itemType', 'title', 'details', 'category', 'completed', 'amount', 'dueLabel', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'itemType', 'title', 'details', 'category', 'completed', 'amount', 'dueLabel', 'createdAt', 'updatedAt']) &&
+        isValidLifeItem(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(itemId) &&
+        isValidLifeItem(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['itemType', 'title', 'details', 'category', 'completed', 'amount', 'dueLabel', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(itemId);
+    }
+
+    match /users/{userId}/mediaAssets/{assetId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(assetId);
+      allow create: if isOwner(userId) &&
+        isValidId(assetId) &&
+        incoming().keys().hasAll(['userId', 'title', 'publicId', 'secureUrl', 'thumbnailUrl', 'resourceType', 'purpose', 'format', 'bytes', 'width', 'height', 'durationSec', 'uploadMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'title', 'publicId', 'secureUrl', 'thumbnailUrl', 'resourceType', 'purpose', 'format', 'bytes', 'width', 'height', 'durationSec', 'uploadMode', 'createdAt', 'updatedAt']) &&
+        isValidMediaAsset(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(assetId) &&
+        isValidMediaAsset(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().publicId == existing().publicId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'purpose', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(assetId);
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "ASTRO AI",
+  "description": "Your Personal Intelligent Life Assistant with AI chat, voice orb, autonomous agent, vision analysis, video creation studio, and cloud-synced memory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

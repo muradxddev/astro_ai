@@ -1,0 +1,45 @@
+name: ASTRO AI Android CI
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Generate optional non-secret .env from GitHub Secrets
+        env:
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+          CLOUDINARY_SIGNING_ENDPOINT: ${{ secrets.CLOUDINARY_SIGNING_ENDPOINT }}
+          # Optional: omit until a real HTTPS custom backend is deployed. Never use localhost or fake URLs.
+          ASTRO_BACKEND_URL: ${{ secrets.ASTRO_BACKEND_URL }}
+        run: |
+          {
+            [ -n "${CLOUDINARY_CLOUD_NAME}" ] && echo "CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME}"
+            [ -n "${CLOUDINARY_UPLOAD_PRESET}" ] && echo "CLOUDINARY_UPLOAD_PRESET=${CLOUDINARY_UPLOAD_PRESET}"
+            [ -n "${CLOUDINARY_SIGNING_ENDPOINT}" ] && echo "CLOUDINARY_SIGNING_ENDPOINT=${CLOUDINARY_SIGNING_ENDPOINT}"
+            [ -n "${ASTRO_BACKEND_URL}" ] && echo "ASTRO_BACKEND_URL=${ASTRO_BACKEND_URL}"
+            true
+          } > .env
+
+      - name: Compile Kotlin Debug Sources
+        run: ./gradlew :app:compileDebugKotlin --no-daemon
+
+      - name: Run Unit Tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
