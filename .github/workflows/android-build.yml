@@ -35,9 +35,21 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Compile Kotlin
+        env:
+          APP_CHECK_DEBUG_TOKEN: ${{ secrets.APP_CHECK_DEBUG_TOKEN }}
+          ASTRO_BACKEND_URL: ${{ secrets.ASTRO_BACKEND_URL }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+          CLOUDINARY_SIGNING_ENDPOINT: ${{ secrets.CLOUDINARY_SIGNING_ENDPOINT }}
         run: gradle :app:compileDebugKotlin
 
       - name: Build Debug APK
+        env:
+          APP_CHECK_DEBUG_TOKEN: ${{ secrets.APP_CHECK_DEBUG_TOKEN }}
+          ASTRO_BACKEND_URL: ${{ secrets.ASTRO_BACKEND_URL }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+          CLOUDINARY_SIGNING_ENDPOINT: ${{ secrets.CLOUDINARY_SIGNING_ENDPOINT }}
         run: gradle :app:assembleDebug
 
       - name: Upload APK Artifact

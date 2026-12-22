@@ -1,0 +1,7 @@
+name = "astro-ai-free-backend"
+main = "src/index.ts"
+compatibility_date = "2026-12-22"
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0601973821"
+ALLOWED_ORIGIN = "*"

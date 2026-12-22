@@ -1,5 +1,9 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+fun String.asBuildConfigString(): String = "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
+val appCheckDebugToken = System.getenv("APP_CHECK_DEBUG_TOKEN").orEmpty()
+val astroBackendUrl = System.getenv("ASTRO_BACKEND_URL").orEmpty()
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -18,6 +22,7 @@ android {
     targetSdk = 37
     versionCode = 1
     versionName = "1.0"
+    buildConfigField("String", "ASTRO_BACKEND_URL", astroBackendUrl.asBuildConfigString())
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -42,6 +47,7 @@ android {
 
   buildTypes {
     release {
+      buildConfigField("String", "APP_CHECK_DEBUG_TOKEN", "\"\"")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -115,6 +121,7 @@ dependencies {
   implementation(libs.googleid)
   implementation(libs.firebase.appcheck.recaptcha)
   implementation(libs.firebase.appcheck.debug)
+  implementation(libs.firebase.appcheck.playintegrity)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   // implementation(libs.logging.interceptor)

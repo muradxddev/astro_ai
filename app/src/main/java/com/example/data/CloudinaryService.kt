@@ -256,7 +256,8 @@ class CloudinaryService(private val context: Context) {
             )
         }
         try {
-            val deleteUrl = config.signingEndpoint.trimEnd('/') + "/delete"
+            val signer = config.signingEndpoint.trimEnd('/')
+            val deleteUrl = if (signer.endsWith("/sign")) signer.removeSuffix("/sign") + "/delete" else signer + "/delete"
             val payload = JSONObject().apply {
                 put("public_id", publicId)
                 put("resource_type", if (resourceType == MediaResourceType.VIDEO) "video" else "image")

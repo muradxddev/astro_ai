@@ -2,6 +2,9 @@ package com.example.data
 
 import android.graphics.Bitmap
 import android.util.Log
+import com.example.BuildConfig
+import com.google.firebase.auth.FirebaseAuth
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
 import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
@@ -19,6 +22,16 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.MediaType.Companion.toMediaType
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import org.json.JSONObject
 
 private const val TAG = "AstraAiEngine"
@@ -26,6 +39,17 @@ private const val PRIMARY_TIMEOUT_MS = 25_000L
 private const val FALLBACK_TIMEOUT_MS = 35_000L
 private const val PRIMARY_MODEL = "gemini-4-hydrogen"
 private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
+private val backendHttp = OkHttpClient.Builder()
+    .connectTimeout(20, TimeUnit.SECONDS)
+    .readTimeout(90, TimeUnit.SECONDS)
+    .writeTimeout(30, TimeUnit.SECONDS)
+    .build()
+
+private suspend fun <T> Task<T>.awaitResult(): T = suspendCancellableCoroutine { cont ->
+    addOnSuccessListener { if (cont.isActive) cont.resume(it) }
+    addOnFailureListener { if (cont.isActive) cont.resumeWithException(it) }
+    addOnCanceledListener { if (cont.isActive) cont.cancel(CancellationException("Firebase token task cancelled")) }
+}
 
 private val TRANSIENT_HTTP_REGEX = Regex("\\b(?:429|503|504)\\b")
 private val NON_TRANSIENT_HTTP_REGEX = Regex("\\b(?:400|401|403)\\b")
@@ -313,6 +337,12 @@ class FirebaseAiEngine : AiBrainService {
         memoryContext: String,
         onToken: (accumulated: String, modelUsed: String) -> Unit,
     ): Pair<String, String> {
+        // Optional Cloudflare free-tier backend path for authenticated Chat + Voice.
+        // If no real HTTPS Worker URL is configured, keep the existing Firebase AI Logic path.
+        if (image == null && BuildConfig.ASTRO_BACKEND_URL.startsWith("https://")) {
+            return callAstroBackend(history, userText, language, mode, personality, memoryContext, onToken)
+        }
+
         val langDirective = when (language) {
             VoiceLanguage.ENGLISH -> "Reply in English unless the user writes in another language."
             VoiceLanguage.BANGLA -> "Reply naturally in Bangla (বাংলা) script unless asked otherwise."
@@ -360,6 +390,53 @@ class FirebaseAiEngine : AiBrainService {
                 throw IllegalStateException("ASTRO returned an empty response. Please try again.")
             }
             result to usedName
+        }
+    }
+
+    private suspend fun callAstroBackend(
+        history: List<ChatMessageRecord>,
+        userText: String,
+        language: VoiceLanguage,
+        mode: AiMode,
+        personality: PersonalityStyle,
+        memoryContext: String,
+        onToken: (String, String) -> Unit,
+    ): Pair<String, String> = withContext(Dispatchers.IO) {
+        val user = FirebaseAuth.getInstance().currentUser
+            ?: throw IllegalStateException("Sign in with Google before using ASTRO backend.")
+        val idToken = user.getIdToken(false).awaitResult().token
+            ?: throw IllegalStateException("Firebase did not provide an ID token.")
+        val languageHint = when (language) {
+            VoiceLanguage.ENGLISH -> "Reply in English unless user uses another language."
+            VoiceLanguage.BANGLA -> "Reply naturally in Bangla script."
+            VoiceLanguage.BANGLISH -> "Understand Banglish and reply in friendly Banglish or English."
+        }
+        val contextPrompt = buildString {
+            append("Mode: ${mode.name}. Personality: ${personality.name}. $languageHint ")
+            if (memoryContext.isNotBlank()) append("Relevant user-approved memory: ${memoryContext.take(1200)}. ")
+            append("You are ASTRO AI. Be accurate and do not claim unavailable actions were performed.")
+        }
+        val historyJson = org.json.JSONArray().apply {
+            history.takeLast(12).forEach { item ->
+                put(JSONObject().put("role", if (item.role == "model") "assistant" else "user").put("content", item.text.take(6000)))
+            }
+        }
+        val payload = JSONObject().put("message", userText).put("system", contextPrompt).put("history", historyJson)
+        val endpoint = BuildConfig.ASTRO_BACKEND_URL.trimEnd('/') + "/v1/chat"
+        val request = Request.Builder().url(endpoint)
+            .header("Authorization", "Bearer $idToken")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        backendHttp.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IllegalStateException("ASTRO backend HTTP ${response.code}: ${raw.take(300)}")
+            val result = JSONObject(raw)
+            val reply = result.optString("reply").trim()
+            if (reply.isEmpty()) throw IllegalStateException("ASTRO backend returned an empty reply.")
+            val provider = result.optString("provider", "backend")
+            val model = result.optString("model", provider)
+            onToken(reply, "$provider · $model")
+            reply to "$provider · $model"
         }
     }
 
