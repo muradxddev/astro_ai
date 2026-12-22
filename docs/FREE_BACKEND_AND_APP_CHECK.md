@@ -3,7 +3,7 @@
 ## App Check debug token fix
 - Firebase Console has the manually generated token registered under the Android app `com.astro.ai`.
 - Add GitHub Actions Secret `APP_CHECK_DEBUG_TOKEN` with that exact value (never print it or commit it).
-- The updated workflow passes the secret only to debug Gradle tasks; `app/build.gradle.kts` generates `BuildConfig.APP_CHECK_DEBUG_TOKEN` for debug and an empty value for release.
+- The workflow passes the secret only to debug Gradle tasks; `app/build.gradle.kts` generates `BuildConfig.APP_CHECK_DEBUG_TOKEN` for debug and an empty value for release.
 - `AppCheckHelper.kt` writes the supplied token to the Firebase App Check debug provider's local debug store before installing `DebugAppCheckProviderFactory`.
 - This is for debug APKs only. Do not distribute a debug APK publicly. Release uses the configured production provider; Play Integrity provider setup should be implemented and tested before enforcing production App Check.
 
