@@ -1,6 +1,12 @@
 package com.example
 
 import android.os.Bundle
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.example.data.AstroWakeWordService
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -113,17 +119,41 @@ private val topNavItems = listOf(
 )
 
 class MainActivity : ComponentActivity() {
+    private val wakeWordPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startAstroWakeWord()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // STEP 1: Initialize Firebase App Check with launch intent BEFORE Compose/ViewModels/Firebase calls
         configureAppCheck(this)
 
+        // Ask explicitly before enabling microphone-based ASTRO wake word.
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+            == PackageManager.PERMISSION_GRANTED) {
+            startAstroWakeWord()
+        } else {
+            wakeWordPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+
         // STEP 2: Enable edge-to-edge display
         enableEdgeToEdge()
 
         setContent {
             AstraRootApp()
+        }
+    }
+
+    private fun startAstroWakeWord() {
+        val intent = Intent(this, AstroWakeWordService::class.java)
+            .setAction(AstroWakeWordService.ACTION_START)
+        try {
+            ContextCompat.startForegroundService(this, intent)
+        } catch (e: Exception) {
+            android.util.Log.e("ASTRO", "Wake-word service could not start", e)
         }
     }
 }

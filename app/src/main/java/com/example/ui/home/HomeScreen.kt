@@ -366,6 +366,23 @@ fun HomeScreen(
 
                             Spacer(Modifier.height(14.dp))
 
+                            // ASTRO's own futuristic command-console identity (not a clone of Archer AI)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0x5532DFFF))
+                                    .border(1.dp, CyanNeon.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text("ASTRO NEURAL CORE", color = CyanNeon, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                StatusPill(label = "SYSTEM READY", color = EmeraldLive, showDot = true)
+                            }
+
+                            Spacer(Modifier.height(14.dp))
+
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
@@ -384,6 +401,13 @@ fun HomeScreen(
                                 }
                             }
 
+                            Spacer(Modifier.height(12.dp))
+                            Text(
+                                text = "TAP THE CORE OR SAY ASTRO TO AWAKEN",
+                                color = Color(0xFF9CB9D8),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                             Spacer(Modifier.height(16.dp))
 
                             Row(
@@ -429,8 +453,8 @@ fun HomeScreen(
             // Command Grid Shortcuts
             item {
                 SectionHeader(
-                    title = "Command Modules",
-                    subtitle = "Core subsystems ready to launch",
+                    title = "NEURAL MODULES",
+                    subtitle = "Choose a system to activate • ASTRO interface",
                 )
             }
 
